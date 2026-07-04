@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { localDB, LocalDocument } from '@/lib/client/db';
 import { syncEngine } from '@/lib/client/syncEngine';
 import Editor from '@/components/Editor';
@@ -22,6 +23,7 @@ import {
 export default function Page() {
   const [user, setUser] = useState<any>(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const router = useRouter();
   
 
 
@@ -41,9 +43,12 @@ export default function Page() {
           setUser(data.user);
           // Sync any outstanding offline operations immediately upon login
           syncEngine.syncAllPending();
+        } else {
+          router.push('/login');
         }
       } catch (err) {
         console.error('Session check failed', err);
+        router.push('/login');
       } finally {
         setLoadingUser(false);
       }
@@ -123,7 +128,12 @@ export default function Page() {
     }
   }, [user]);
 
-
+  // Redirect to login if user is not authenticated and loading is complete
+  useEffect(() => {
+    if (!loadingUser && !user) {
+      router.push('/login');
+    }
+  }, [loadingUser, user, router]);
 
   const handleLogout = async () => {
     try {
@@ -131,6 +141,7 @@ export default function Page() {
       setUser(null);
       setDocuments([]);
       setActiveDocumentId(null);
+      router.push('/login');
     } catch (err) {
       console.error(err);
     }
