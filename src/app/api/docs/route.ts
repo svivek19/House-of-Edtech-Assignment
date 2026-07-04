@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
       orderBy: { document: { updatedAt: 'desc' } },
     });
 
-    const documents = collaborations.map((c) => ({
+    const documents = collaborations.map((c: any) => ({
       id: c.document.id,
       title: c.document.title,
       role: c.role,

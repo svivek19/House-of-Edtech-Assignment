@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
     });
 
     const finalState = compileDocumentState(null, allOps);
-    const maxLamport = allOps.reduce((max, op) => Math.max(max, op.lamportTimestamp), 0);
+    const maxLamport = allOps.reduce((max: number, op: any) => Math.max(max, op.lamportTimestamp), 0);
 
     // Save restored state to the document
     await prisma.document.update({
