@@ -1,0 +1,76 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             String                 @id @default(uuid())
+  email          String                 @unique
+  name           String
+  passwordHash   String
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  collaborations DocumentCollaborator[]
+  snapshots      VersionSnapshot[]
+}
+
+model Document {
+  id            String                 @id @default(uuid())
+  title         String
+  content       String                 @db.Text
+  lastLamport   Int                    @default(0)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  collaborators DocumentCollaborator[]
+  operations    SyncOperation[]
+  snapshots     VersionSnapshot[]
+}
+
+model DocumentCollaborator {
+  id         String   @id @default(uuid())
+  documentId String
+  userId     String
+  role       String   // "OWNER", "EDITOR", "VIEWER"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, userId])
+}
+
+model SyncOperation {
+  id               String   @id @default(uuid())
+  documentId       String
+  clientId         String
+  operationId      String   // Unique ID of the mutation (e.g. blockId)
+  type             String   // "INSERT_BLOCK", "UPDATE_BLOCK", "DELETE_BLOCK", "MOVE_BLOCK", "UPDATE_TITLE"
+  blockId          String?
+  payload          String   @db.Text // JSON metadata of mutation
+  lamportTimestamp Int
+  userId           String
+  createdAt        DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, lamportTimestamp])
+}
+
+model VersionSnapshot {
+  id            String   @id @default(uuid())
+  documentId    String
+  versionNumber Int
+  name          String   // e.g. "Initial Draft", "Backup"
+  content       String   @db.Text // Compiled block array JSON
+  createdById   String
+  createdAt     DateTime @default(now())
+
+  document  Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdBy User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, versionNumber])
+}
