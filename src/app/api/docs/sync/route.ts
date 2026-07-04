@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
 
     // 6. Process incoming operations inside a transaction
     if (operations.length > 0) {
-      await prisma.$transaction(async (tx) => {
+      await prisma.$transaction(async (tx: any) => {
         for (const op of operations) {
           // Check for duplication (prevent re-applying if client retries request)
           const existingOp = await tx.syncOperation.findFirst({
@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
     const compiledState = compileDocumentState(null, allOps);
     
     // Extract highest Lamport timestamp
-    const maxLamport = allOps.reduce((max, op) => Math.max(max, op.lamportTimestamp), 0);
+    const maxLamport = allOps.reduce((max: number, op: any) => Math.max(max, op.lamportTimestamp), 0);
 
     // Save compiled state back to document database cache
     await prisma.document.update({
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
     // Exclude operations sent by the client itself to avoid feedback loops
     const clientClientId = operations.length > 0 ? operations[0].clientId : '';
     const newServerOperations = allOps.filter(
-      (op) => op.lamportTimestamp > lastSeenLamport && op.clientId !== clientClientId
+      (op: any) => op.lamportTimestamp > lastSeenLamport && op.clientId !== clientClientId
     );
 
     return NextResponse.json({
